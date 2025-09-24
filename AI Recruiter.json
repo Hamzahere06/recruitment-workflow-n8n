@@ -1,0 +1,391 @@
+{
+  "name": "My workflow",
+  "nodes": [
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "filters": {
+          "q": "has:attachment"
+        }
+      },
+      "type": "n8n-nodes-base.gmailTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        -304,
+        -48
+      ],
+      "id": "a1ea3784-341a-471b-a3a3-735c35c09dcd",
+      "name": "Gmail Trigger",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "hBFo4C2YPmJQVqos",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "messageId": "={{ $json.id }}",
+        "simple": false,
+        "options": {
+          "downloadAttachments": true
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        -96,
+        -48
+      ],
+      "id": "7bbecea9-9e4f-482f-b4f5-ba9412effeab",
+      "name": "Get a message",
+      "webhookId": "49f8cc15-0fe3-4a00-9f50-85090aa1574c",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "hBFo4C2YPmJQVqos",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "inputText": "={{ $json.headers.subject }}",
+        "categories": {
+          "categories": [
+            {
+              "category": "Related to Job",
+              "description": "If the subject is related to any job role"
+            },
+            {
+              "category": "Something else",
+              "description": "If the subject is not related to any job role"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.textClassifier",
+      "typeVersion": 1.1,
+      "position": [
+        112,
+        -48
+      ],
+      "id": "3771e259-794f-4610-b8f2-3ebc36fb7661",
+      "name": "Text Classifier"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-4o-mini",
+          "mode": "list",
+          "cachedResultName": "gpt-4o-mini"
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        48,
+        160
+      ],
+      "id": "98c0faaa-7e3a-4a9a-8d57-0258c70631e6",
+      "name": "OpenAI Chat Model",
+      "credentials": {
+        "openAiApi": {
+          "id": "fXcGfdHnddbvapHL",
+          "name": "n8n free OpenAI API credits"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        416,
+        128
+      ],
+      "id": "8722a941-c63f-4ec1-8bc0-c8412030b526",
+      "name": "No Operation, do nothing"
+    },
+    {
+      "parameters": {
+        "operation": "pdf",
+        "binaryPropertyName": "attachment_0",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1,
+      "position": [
+        432,
+        -160
+      ],
+      "id": "ca7c0d8d-39ce-495a-b04f-291b1cbebfd2",
+      "name": "Extract from File"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "b89259b1-9336-409d-b3bf-24e6b16d379a",
+              "name": "jobRoleDescription",
+              "value": "=Job Title:\nAI Engineer\nJob Description:\nWe are seeking a highly skilled AI Engineer to design, develop, and deploy artificial intelligence and machine learning solutions. The ideal candidate will have a strong foundation in data science, machine learning frameworks, and software engineering, with the ability to transform business requirements into intelligent systems.\nKey Responsibilities:\nDesign, build, and deploy machine learning and AI models.\n\n\nAnalyze large datasets to extract actionable insights.\n\n\nImplement and optimize NLP, computer vision, and predictive analytics solutions.\n\n\nCollaborate with cross-functional teams (data engineers, product managers, HR, etc.) to deliver AI-driven solutions.\nContinuously improve models by monitoring performance and retraining as necessary.\nStay up to date with the latest advancements in AI/ML technologies.\nRequirements:\nBachelor’s or Master’s degree in Computer Science, Data Science, or a related field.\nStrong programming skills in Python (NumPy, Pandas, Scikit-learn, TensorFlow, PyTorch).\nSolid knowledge of machine learning algorithms and deep learning frameworks.\nHands-on experience with NLP, computer vision, or recommendation systems.\nProficiency in SQL and experience with data pipelines.\nExperience with cloud platforms (AWS, GCP, or Azure) is a plus.\nStrong problem-solving, analytical, and communication skills.\nPreferred Qualifications:\n1+ years of industry experience in AI/ML model development.\nExperience with MLOps tools (MLflow, Kubeflow, Docker, Kubernetes).\nPublications, research, or contributions in AI/ML projects.\nBenefits:\nCompetitive salary and performance bonuses.\nHealth, dental, and vision insurance.\nFlexible working hours and remote options.\nOpportunities for professional growth and continuous learning.\nCollaborative and innovative work culture.",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        640,
+        -144
+      ],
+      "id": "4af86cf6-b452-46d3-b2ed-d4d630980caa",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Analyze the candidate’s resume and generate a structured evaluation in the following JSON format exactly:\n\n{\n  \"score\": 0-100,\n  \"decision\": \"shortlisted\" or \"rejected\",\n  \"summary\": \"Short summary of candidate strengths and weaknesses\",\n  \"watches\": [\"key skills or highlights to watch for\"],\n  \"gaps\": [\"missing skills or experience gaps\"],\n  \"nextStep\": \"Suggested next action for HR\",\n  \"email\": {\n    \"subject\": \"Email subject for candidate reply\",\n    \"body\": \"Polite reply email confirming receipt of application and next steps\"\n  }\n}\n\nCandidate Resume:\n{{ $('Extract from File').item.json.text }}\n\nJob Title and Description:\n{{ $json.jobRoleDescription }}\n\nRequirements:\n- Score candidate 0–100, 0 = poor fit, 100 = excellent fit\n- Decision should be 'shortlisted' if suitable, 'rejected' otherwise\n- Summary should be concise\n- Watches should include key strengths or highlights\n- Gaps should include missing skills or experience\n- Email should be polite and professional\n\nBest Regards,\nHR\nStella Technology",
+        "hasOutputParser": true,
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2.2,
+      "position": [
+        848,
+        -144
+      ],
+      "id": "e792cc2d-f42d-4bfe-bae9-ad085b1f3004",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-4o-mini",
+          "mode": "list",
+          "cachedResultName": "gpt-4o-mini"
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        720,
+        64
+      ],
+      "id": "eb414331-c5fb-4c77-b215-6425fa3f5f26",
+      "name": "OpenAI Chat Model1",
+      "credentials": {
+        "openAiApi": {
+          "id": "fXcGfdHnddbvapHL",
+          "name": "n8n free OpenAI API credits"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "schemaType": "manual",
+        "inputSchema": "{\n  \"title\": \"Candidate EvalMinimalV2\",\n  \"type\": \"object\",\n  \"properties\": {\n    \"score\": { \"type\": \"number\" },\n    \"decision\": { \"type\": \"string\" },\n    \"summary\": { \"type\": \"string\" },\n    \"watches\": { \n      \"type\": \"array\", \n      \"items\": { \"type\": \"string\" }\n    },\n    \"gaps\": { \n      \"type\": \"array\", \n      \"items\": { \"type\": \"string\" }\n    },\n    \"nextStep\": { \"type\": \"string\" },\n    \"email\": {\n      \"type\": \"object\",\n      \"properties\": {\n        \"subject\": { \"type\": \"string\" },\n        \"body\": { \"type\": \"string\" }\n      },\n      \"required\": [\"subject\", \"body\"]\n    }\n  },\n  \"required\": [\"score\", \"decision\", \"summary\", \"watches\", \"gaps\", \"nextStep\", \"email\"]\n}\n"
+      },
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        1120,
+        160
+      ],
+      "id": "6290d5f3-2b3a-4721-8099-3448d70cf252",
+      "name": "Structured Output Parser"
+    },
+    {
+      "parameters": {
+        "sendTo": "hamza_iftikhar.ai@outlook.com",
+        "subject": "New Candidate Report",
+        "emailType": "text",
+        "message": "=Hello, we have a new candidate to report and here are the details:\nName:  {{ $('Text Classifier').item.json.from.value[0].name }}\nSubject:{{ $('AI Agent').item.json.output.email.subject }}\nScore: {{ $('AI Agent').item.json.output.score }}\nSummary:{{ $('AI Agent').item.json.output.summary }}\n\nRegards,\nHamza Iftikhar\nRecruitment Team",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        1408,
+        -144
+      ],
+      "id": "7fdbdb4f-2cac-4586-822d-fcc9ceac96ac",
+      "name": "Send a message",
+      "webhookId": "0e6caac1-5e1a-4dbd-9663-9bd2b86d4e8b",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "hBFo4C2YPmJQVqos",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $('Get a message').item.json.headers.from.match(/<(.*)>/)[1] }}",
+        "subject": "Job Application Received",
+        "message": "={{ $json.output.email.body }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        1200,
+        -144
+      ],
+      "id": "68592ce2-a567-44f3-b7fb-5b5ccfb2031e",
+      "name": "Send a message1",
+      "webhookId": "4f59c091-fe6e-4fb3-b135-13ca1455f614",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "hBFo4C2YPmJQVqos",
+          "name": "Gmail account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Gmail Trigger": {
+      "main": [
+        [
+          {
+            "node": "Get a message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get a message": {
+      "main": [
+        [
+          {
+            "node": "Text Classifier",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Text Classifier",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Text Classifier": {
+      "main": [
+        [
+          {
+            "node": "Extract from File",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "No Operation, do nothing",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract from File": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model1": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Send a message1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send a message1": {
+      "main": [
+        [
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "e02434da-e39b-4543-ab2b-72e0c848bcb4",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "fdf7bda9cc44a657dc6c03277a0189c8b368f8da4e675de448a3e219807eb3ef"
+  },
+  "id": "bqy7wIyO92aJwayy",
+  "tags": []
+}
